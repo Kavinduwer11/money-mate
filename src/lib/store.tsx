@@ -1,12 +1,15 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { AppData, BudgetCategory, DirectDebit, Expense, IncomeEntry, SavingsGoal, Settings } from "./types";
-import { STORAGE_KEY, defaultData, makeId } from "./defaults";
+import { AppData, BudgetCategory, DirectDebit, Expense, IncomeEntry, Job, SavingsGoal, Settings } from "./types";
+import { STORAGE_KEY, defaultData, makeId, migrate } from "./defaults";
 
 interface Store {
   data: AppData;
   ready: boolean;
+  addJob: (j: Omit<Job, "id">) => void;
+  updateJob: (id: string, patch: Partial<Job>) => void;
+  removeJob: (id: string) => void;
   addIncome: (e: Omit<IncomeEntry, "id">) => void;
   removeIncome: (id: string) => void;
   addDebit: (d: Omit<DirectDebit, "id">) => void;
@@ -36,9 +39,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as AppData;
+        const parsed = JSON.parse(raw);
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setData({ ...defaultData(), ...parsed, settings: { ...defaultData().settings, ...parsed.settings } });
+        setData(migrate(parsed));
       }
     } catch {
       // ignore corrupt data, start fresh
@@ -49,6 +52,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }, [data, ready]);
+
+  const addJob = useCallback((j: Omit<Job, "id">) => {
+    setData((d) => ({ ...d, jobs: [...d.jobs, { ...j, id: makeId() }] }));
+  }, []);
+  const updateJob = useCallback((id: string, patch: Partial<Job>) => {
+    setData((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === id ? { ...j, ...patch } : j)) }));
+  }, []);
+  const removeJob = useCallback((id: string) => {
+    setData((d) => ({ ...d, jobs: d.jobs.filter((j) => j.id !== id) }));
+  }, []);
 
   const addIncome = useCallback((e: Omit<IncomeEntry, "id">) => {
     setData((d) => ({ ...d, income: [{ ...e, id: makeId() }, ...d.income] }));
@@ -102,7 +115,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setData((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
   }, []);
 
-  const replaceAll = useCallback((newData: AppData) => setData(newData), []);
+  const replaceAll = useCallback((newData: AppData) => setData(migrate(newData)), []);
   const resetAll = useCallback(() => setData(defaultData()), []);
 
   return (
@@ -110,6 +123,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       value={{
         data,
         ready,
+        addJob,
+        updateJob,
+        removeJob,
         addIncome,
         removeIncome,
         addDebit,

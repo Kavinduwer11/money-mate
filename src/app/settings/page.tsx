@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { PageHeader } from "@/components/PageHeader";
-import { inputStyle } from "@/components/Sheet";
 import { STORAGE_KEY } from "@/lib/defaults";
+import { StatementsSection } from "@/components/StatementsSection";
+import { ChevronRightIcon } from "@/components/icons";
 
 export default function SettingsPage() {
   const { data, ready, updateSettings, replaceAll, resetAll } = useStore();
@@ -51,21 +53,16 @@ export default function SettingsPage() {
 
       <div className="px-4 space-y-5">
         <Section title="Income">
-          <Row label="AusPost hourly rate">
-            <div className="flex items-center gap-1">
-              <span style={{ color: "var(--muted)" }}>$</span>
-              <input
-                type="number"
-                step="0.05"
-                min="0"
-                value={data.settings.auspostRate}
-                onChange={(e) => updateSettings({ auspostRate: parseFloat(e.target.value) || 0 })}
-                className="w-20 rounded-[10px] px-2 py-1.5 text-[15px] outline-none border text-right"
-                style={inputStyle}
-              />
-            </div>
-          </Row>
+          <Link href="/income" className="flex items-center justify-between px-3 py-2.5">
+            <span className="text-[14px]">Jobs &amp; pay rates</span>
+            <span className="flex items-center gap-1 text-[13px]" style={{ color: "var(--muted)" }}>
+              {data.jobs.filter((j) => j.active).length} active
+              <ChevronRightIcon className="w-4 h-4" />
+            </span>
+          </Link>
         </Section>
+
+        <StatementsSection />
 
         <Section title="Appearance">
           <Row label="Theme">

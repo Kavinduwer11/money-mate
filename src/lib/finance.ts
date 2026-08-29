@@ -12,6 +12,12 @@ export function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+export function startOfDay(d: Date): Date {
+  const c = new Date(d);
+  c.setHours(0, 0, 0, 0);
+  return c;
+}
+
 export function startOfWeek(d = new Date()): Date {
   const date = new Date(d);
   const day = date.getDay(); // 0 sun .. 6 sat
@@ -39,9 +45,9 @@ export function inRange(iso: string, start: Date, end: Date): boolean {
   return t >= start.getTime() && t <= end.getTime();
 }
 
-export function sumIncome(data: AppData, start: Date, end: Date, source?: string): number {
+export function sumIncome(data: AppData, start: Date, end: Date, jobId?: string): number {
   return data.income
-    .filter((e) => inRange(e.date, start, end) && (!source || e.source === source))
+    .filter((e) => inRange(e.date, start, end) && (!jobId || e.jobId === jobId))
     .reduce((s, e) => s + e.amount, 0);
 }
 
@@ -89,6 +95,40 @@ export function nextOccurrence(debit: DirectDebit): Date {
     }
   }
   return d;
+}
+
+// All occurrences of a recurring debit that fall within [start, end], in either direction from its anchor date.
+export function debitOccurrences(debit: DirectDebit, start: Date, end: Date): Date[] {
+  const anchor = new Date(debit.nextDate + "T00:00:00");
+  const s = startOfDay(new Date(start)).getTime();
+  const e = startOfDay(new Date(end)).getTime();
+  const results: Date[] = [];
+
+  if (debit.frequency === "weekly" || debit.frequency === "fortnightly") {
+    const stepMs = (debit.frequency === "weekly" ? 7 : 14) * 86400000;
+    const startK = Math.ceil((s - anchor.getTime()) / stepMs);
+    const endK = Math.floor((e - anchor.getTime()) / stepMs);
+    for (let k = startK; k <= endK; k++) {
+      results.push(new Date(anchor.getTime() + k * stepMs));
+    }
+    return results;
+  }
+
+  const step = (d: Date, dir: 1 | -1) =>
+    debit.frequency === "monthly"
+      ? new Date(d.getFullYear(), d.getMonth() + dir, d.getDate())
+      : new Date(d.getFullYear() + dir, d.getMonth(), d.getDate());
+
+  let d = new Date(anchor);
+  let guard = 0;
+  while (d.getTime() > s && guard++ < 1000) d = step(d, -1);
+  while (d.getTime() < s && guard++ < 1000) d = step(d, 1);
+  guard = 0;
+  while (d.getTime() <= e && guard++ < 1000) {
+    results.push(new Date(d));
+    d = step(d, 1);
+  }
+  return results;
 }
 
 export function upcomingDebits(debits: DirectDebit[], limit = 5) {

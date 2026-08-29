@@ -1,10 +1,22 @@
-export type IncomeSource = "auspost" | "ubereats";
+export type PayType = "hourly" | "variable";
+
+export interface Job {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  payType: PayType;
+  hourlyRate?: number; // required when payType === "hourly"
+  active: boolean;
+}
 
 export interface IncomeEntry {
   id: string;
   date: string; // ISO yyyy-mm-dd
-  source: IncomeSource;
-  hours?: number; // auspost only
+  jobId: string;
+  jobName: string; // snapshot at time of entry, survives job edits/deletion
+  jobIcon: string;
+  hours?: number; // hourly jobs only
   amount: number;
   note?: string;
 }
@@ -49,15 +61,13 @@ export interface SavingsGoal {
 }
 
 export interface Settings {
-  auspostRate: number;
-  ubereatsAvgWeekday: number;
-  ubereatsAvgWeekend: number;
   theme: "system" | "light" | "dark";
   currency: string;
 }
 
 export interface AppData {
   version: number;
+  jobs: Job[];
   income: IncomeEntry[];
   debits: DirectDebit[];
   categories: BudgetCategory[];

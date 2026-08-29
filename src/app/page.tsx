@@ -35,8 +35,10 @@ export default function DashboardPage() {
     const net = monthIncome - monthSpend - monthDebits;
 
     const weekIncome = sumIncome(data, wStart, wEnd);
-    const weekAuspost = sumIncome(data, wStart, wEnd, "auspost");
-    const weekUber = sumIncome(data, wStart, wEnd, "ubereats");
+    const weekByJob = data.jobs
+      .map((j) => ({ job: j, total: sumIncome(data, wStart, wEnd, j.id) }))
+      .filter((x) => x.total > 0)
+      .sort((a, b) => b.total - a.total);
 
     const todayIncome = data.income.filter((e) => e.date === todayISO()).reduce((s, e) => s + e.amount, 0);
 
@@ -47,7 +49,7 @@ export default function DashboardPage() {
       spent: sumExpenses(data, mStart, mEnd, c.id),
     }));
 
-    return { monthIncome, monthSpend, monthDebits, net, weekIncome, weekAuspost, weekUber, todayIncome, debitsUpcoming, catSpend };
+    return { monthIncome, monthSpend, monthDebits, net, weekIncome, weekByJob, todayIncome, debitsUpcoming, catSpend };
   }, [data]);
 
   if (!ready) return null;
@@ -131,10 +133,15 @@ export default function DashboardPage() {
         <Widget span="medium">
           <WidgetTitle icon={<CashIcon className="w-3.5 h-3.5" />}>This Week</WidgetTitle>
           <div className="text-[26px] font-bold leading-none">{fmt(stats.weekIncome)}</div>
-          <div className="text-[11px] mt-1.5 flex gap-2" style={{ color: "var(--muted)" }}>
-            <span>AusPost {fmt(stats.weekAuspost)}</span>
-            <span>·</span>
-            <span>Uber {fmt(stats.weekUber)}</span>
+          <div className="text-[11px] mt-1.5 flex gap-2 flex-wrap" style={{ color: "var(--muted)" }}>
+            {stats.weekByJob.slice(0, 2).map(({ job, total }, i) => (
+              <span key={job.id}>
+                {i > 0 && "· "}
+                {job.icon} {fmt(total)}
+              </span>
+            ))}
+            {stats.weekByJob.length > 2 && <span>+{stats.weekByJob.length - 2} more</span>}
+            {stats.weekByJob.length === 0 && <span>No income yet this week</span>}
           </div>
         </Widget>
 
